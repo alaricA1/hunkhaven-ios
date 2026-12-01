@@ -1,0 +1,9 @@
+# 325 MB 的 www 和证书都不进仓库 —— Actions 会在云端现场抓资源
+www/
+certs/
+build/
+*.ipa
+*.xcarchive
+.DS_Store
+*.log
+__MACOSX/

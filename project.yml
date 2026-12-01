@@ -1,0 +1,61 @@
+name: HunkHaven
+options:
+  bundleIdPrefix: com.hunkhaven
+  deploymentTarget:
+    iOS: "14.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+targets:
+  HunkHaven:
+    type: application
+    platform: iOS
+    sources:
+      - path: HunkHaven
+      - path: HunkHaven/www
+        type: folder            # 整体作为资源目录打包，保留原有目录结构
+        buildPhase: resources
+    info:
+      path: HunkHaven/Info.plist
+      properties:
+        CFBundleDisplayName: Hunk Haven
+        CFBundleShortVersionString: "1.0.0"
+        CFBundleVersion: "1"
+        UIRequiresFullScreen: true
+        UIStatusBarHidden: true
+        UIViewControllerBasedStatusBarAppearance: false
+        UIApplicationSupportsIndirectInputEvents: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+          - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+          NSAllowsArbitraryLoads: false
+        NSMicrophoneUsageDescription: 语音聊天需要麦克风
+        NSCameraUsageDescription: 拍摄照片需要相机
+        UIBackgroundModes:
+          - audio
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default Configuration
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.hunkhaven.app
+        CODE_SIGN_STYLE: Manual
+        DEVELOPMENT_TEAM: ""
+        SWIFT_VERSION: "5.9"
+        IPHONEOS_DEPLOYMENT_TARGET: "14.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ENABLE_BITCODE: NO
+        SWIFT_OPTIMIZATION_LEVEL: -O
+        # 让 Xcode 不要把 www 里的 .mjs 当源码编译
+        EXCLUDED_SOURCE_FILE_NAMES: "*.mjs *.js *.json *.css *.html"
