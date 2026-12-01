@@ -1,15 +1,10 @@
-﻿# ============================================================
+# ============================================================
 # 在 GitHub 免费 macOS 机器上编译 Hunk Haven 的未签名 IPA
 #
-# 特点：仓库里只放 Swift 源码和脚本（几十 KB），
-#       325 MB 游戏资源由 tools/fetch_all.py 在云上现场抓，
-#       不需要 git-lfs，也不需要把 www/ 提交进仓库。
+# 仓库根目录 = ios 工程目录（HunkHaven/、tools/、project.yml 都在根）
+# 游戏资源不提交，云端现场抓（约 325 MB）
 #
-# 用法：
-#   1. 把 ios/ 目录推到一个 GitHub 仓库（保持目录名 ios）
-#   2. Actions → Build iOS IPA → Run workflow
-#   3. 下载 Artifacts: HunkHaven-unsigned
-#   4. 回 Windows 跑 ios/scripts/resign-windows.ps1 自签
+# runner 用 macos-15：实测本账号 macos-14 不分配机器，macos-15 正常
 # ============================================================
 name: Build iOS IPA
 
@@ -17,12 +12,15 @@ on:
   workflow_dispatch:
     inputs:
       bundle_id:
-        description: '编译时写入的 bundle id（重签时还会再改一次，一般不用填）'
+        description: '编译时写入的 bundle id（重签时还会再改一次）'
         required: false
         default: 'com.hunkhaven.app'
   push:
     paths:
-      - 'ios/**'
+      - 'HunkHaven/**'
+      - 'tools/**'
+      - 'project.yml'
+      - '.github/workflows/**'
 
 jobs:
   build:
@@ -39,12 +37,13 @@ jobs:
           sw_vers
           df -h /
           python3 --version
+          pwd
+          ls -la
 
       - name: 安装 XcodeGen
         run: brew install xcodegen
 
       - name: 抓取游戏资源（约 325 MB）
-        working-directory: ios
         run: |
           python3 tools/fetch_all.py --out HunkHaven/www --jobs 24
           echo "---"
@@ -52,14 +51,12 @@ jobs:
           find HunkHaven/www -type f | wc -l
 
       - name: 生成 Xcode 工程
-        working-directory: ios
         run: |
           xcodegen generate
           ls -la
-          cat HunkHaven.xcodeproj/project.pbxproj | head -20
+          head -30 HunkHaven.xcodeproj/project.pbxproj
 
       - name: 归档（不签名）
-        working-directory: ios
         run: |
           set -o pipefail
           xcodebuild archive \
@@ -76,15 +73,14 @@ jobs:
             ENABLE_BITCODE=NO \
             2>&1 | tee archive.log
           echo "=== 归档结果 ==="
-          tail -30 archive.log
+          tail -40 archive.log
 
       - name: 打成 IPA
-        working-directory: ios
         run: |
           set -e
           APP="build/HunkHaven.xcarchive/Products/Applications/HunkHaven.app"
           if [ ! -d "$APP" ]; then
-            echo "::error::归档产物里没有 HunkHaven.app，看上面 archive.log"
+            echo "::error::归档产物里没有 HunkHaven.app，看 archive.log"
             exit 1
           fi
           echo "app 体积: $(du -sm "$APP" | cut -f1) MB"
@@ -108,17 +104,17 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: HunkHaven-unsigned
-          path: ios/build/HunkHaven-unsigned.ipa
+          path: build/HunkHaven-unsigned.ipa
           retention-days: 7
           compression-level: 0
 
-      - name: 失败时也留下日志
+      - name: 失败时留下日志
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: build-logs
           path: |
-            ios/archive.log
-            ios/build/
+            archive.log
+            build/
           retention-days: 3
           if-no-files-found: ignore
