@@ -1,0 +1,15 @@
+# shell 脚本 / Python / workflow 必须是 LF，否则 macOS 上 #!/bin/bash^M 会执行失败
+*.sh    text eol=lf
+*.py    text eol=lf
+*.yml   text eol=lf
+*.yaml  text eol=lf
+*.mjs   text eol=lf
+*.js    text eol=lf
+*.json  text eol=lf
+*.md    text eol=lf
+*.plist text eol=lf
+*.swift text eol=lf
+
+*.png   binary
+*.webp  binary
+*.ipa   binary
