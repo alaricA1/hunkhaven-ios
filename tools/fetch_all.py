@@ -144,7 +144,7 @@ def main():
     for rel, e in failed[:15]:
         print(f"        FAIL {rel}  {e}")
 
-    print("[4/5] 补清单外的动态资源")
+    print("[4/6] 补清单外的动态资源")
     dyn = []
     for loc in ("en", "zh-Hant", "ja", "ko"):
         dyn.append(f"world-1113/game/i18n/{loc}.json")
@@ -163,7 +163,64 @@ def main():
             pass
     print(f"      {dyn_ok}/{len(dyn)}")
 
-    print("[5/5] 关键文件自检")
+    # CSS 里 url() 引用的资源（字体等）不在 RESOURCE_PATHS 清单里，必须单独扫
+    print("[4b/6] 扫 CSS 里的 url() 引用")
+    css_urls = set()
+    for r, d, fs in os.walk(root):
+        for f in fs:
+            if not f.endswith(".css"):
+                continue
+            try:
+                txt = open(os.path.join(r, f), encoding="utf-8", errors="replace").read()
+            except Exception:
+                continue
+            rel_dir = os.path.relpath(r, root).replace("\\", "/")
+            for m in re.finditer(r"""url\(\s*['"]?([^'")]+)['"]?\s*\)""", txt):
+                u = m.group(1).strip()
+                if u.startswith("data:") or u.startswith("http"):
+                    continue
+                # 相对 CSS 所在目录解析成站点根相对路径
+                joined = os.path.normpath(os.path.join(rel_dir, u)).replace("\\", "/")
+                css_urls.add(joined)
+    css_ok = 0
+    for rel in sorted(css_urls):
+        dest = os.path.join(root, rel.replace("/", os.sep))
+        if os.path.exists(dest):
+            continue
+        try:
+            data, ct = fetch(SITE + rel)
+            if is_fallback(data, ct, rel):
+                continue
+            save(root, rel, data)
+            css_ok += 1
+        except Exception:
+            pass
+    print(f"      找到 {len(css_urls)} 条引用，新下载 {css_ok}")
+
+    # 内容寻址别名 /h/<hash>：浏览器会按这类路径请求行走动画模块和构建产物
+    print("[4c/6] 补 /h/ 内容寻址别名")
+    EXTRA_ALIASES = [
+        "h/a680ddf82cb264ba.woff2", "h/2863d0dfc1c30a1c.woff2", "h/840349440fe959a1.woff2",
+        "h/8d6897582fa9c58b.woff2", "h/a390db2116d5e814.woff2", "h/4360d3f19843d50f.woff2",
+        "h/44a3e596e7e0adac.bin", "h/54871afe416f3fee.mjs",
+        "h/8b3513a51e10f596.json", "h/92e3a96073f49b84.json", "h/6d72ddf1c0c8624f.json",
+    ]
+    alias_ok = 0
+    for rel in EXTRA_ALIASES:
+        dest = os.path.join(root, rel.replace("/", os.sep))
+        if os.path.exists(dest):
+            continue
+        try:
+            data, ct = fetch(SITE + rel)
+            if is_fallback(data, ct, rel):
+                continue
+            save(root, rel, data)
+            alias_ok += 1
+        except Exception:
+            pass
+    print(f"      {alias_ok}/{len(EXTRA_ALIASES)}")
+
+    print("[5/6] 关键文件自检")
     must = [
         "world-1113/index.html",
         "world-1113/shell.js",
