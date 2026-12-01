@@ -11,10 +11,17 @@ targets:
     type: application
     platform: iOS
     sources:
+      # 源码目录：排除 www，避免和下面的 folder reference 重复
       - path: HunkHaven
+        excludes:
+          - "www"
+      # www 必须是「蓝色文件夹引用」(type: folder)：
+      #   Xcode 会把它整个目录原样复制进 .app，保留 <区>/<子目录> 结构。
+      #   如果写成普通 group，Xcode 会把 5000 多个资源扁平化到 app 根目录，
+      #   六个角色都有 surprise.webp 这类同名文件 → Multiple commands produce 报错。
+      #   注意：不要加 buildPhase，folder reference 自带资源复制行为。
       - path: HunkHaven/www
-        type: folder            # 整体作为资源目录打包，保留原有目录结构
-        buildPhase: resources
+        type: folder
     info:
       path: HunkHaven/Info.plist
       properties:
@@ -57,5 +64,3 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         ENABLE_BITCODE: NO
         SWIFT_OPTIMIZATION_LEVEL: -O
-        # 让 Xcode 不要把 www 里的 .mjs 当源码编译
-        EXCLUDED_SOURCE_FILE_NAMES: "*.mjs *.js *.json *.css *.html"
